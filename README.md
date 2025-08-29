@@ -3,6 +3,8 @@
 ## Prerequisites
 - Docker and Docker Compose
 - Git
+- 4GB+ RAM
+- Ports 3000, 3301, 4317, 9000 free
 
 ## One-Click Setup
 
@@ -10,21 +12,19 @@
 ```bash
 git clone <repository-url>
 cd svelte-signoz-demo
+
 docker-compose up -d
+
+#If you'd like a neat startup script to set everything up for you, run this
+chmod +X dockerize.sh
+./dockerize.sh
 ```
 
 2. **Access Applications:**
 - SvelteKit App: http://localhost:3000
 - SigNoz Dashboard: http://localhost:3301
 
-## Configuration Files Included
-
-The setup includes several configuration files:
-- `clickhouse-config.xml` - ClickHouse database configuration
-- `clickhouse-users.xml` - ClickHouse user management
-- `prometheus.yml` - Prometheus configuration for SigNoz
-
-## What You'll Monitor in SigNoz
+## SigNoz metrics
 
 ### 1. **Application Performance**
 - Request latency and throughput
@@ -55,10 +55,12 @@ The setup includes several configuration files:
 - Performance trending
 - Alert configurations
 
-## Key Features
+## Notes
 
 ✅ **Healthcheck Filtering**: The `/health` endpoint spans are automatically filtered out by the OpenTelemetry collector
-✅ **Full Instrumentation**: Automatic and manual tracing throughout the application
-✅ **Custom Metrics**: Business logic tracking with counters and histograms
-✅ **Error Handling**: Comprehensive error tracking and exception recording
-✅ **Production Ready**: Proper resource management and performance optimization
+
+***To stop the demo*** -  
+
+```bash 
+docker-compose down
+```

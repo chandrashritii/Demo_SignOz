@@ -24,6 +24,30 @@ chmod +X dockerize.sh
 - SvelteKit App: http://localhost:3000
 - SigNoz Dashboard: http://localhost:3301
 
+## Tech Stack 
+
+```mermaid
+graph TB
+    A[👤 User visits website] --> B[🌐 SvelteKit App<br/>Your website frontend]
+    B --> C[📡 OpenTelemetry<br/>Data collector]
+    C --> D[🔄 OTEL Collector<br/>Data processor]
+    D --> E[📊 SigNoz<br/>Monitoring dashboard]
+    E --> F[💾 ClickHouse<br/>Data storage]
+    
+    style A fill:#e1f5fe
+    style B fill:#f3e5f5
+    style C fill:#e8f5e8
+    style D fill:#fff3e0
+    style E fill:#fce4ec
+    style F fill:#f1f8e9
+```    
+
+SvelteKit App: This is your website (like WordPress, but more modern)
+OpenTelemetry: Quietly watches what happens on your site
+OTEL Collector: Organizes the monitoring data
+SigNoz: Shows you beautiful charts and graphs
+ClickHouse: Stores all the data
+
 ## SigNoz metrics
 
 ### 1. **Application Performance**

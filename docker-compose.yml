@@ -1,0 +1,112 @@
+version: '3.8'
+
+services:
+  # SvelteKit Application
+  svelte-app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - OTEL_SERVICE_NAME=svelte-demo-app
+      - OTEL_RESOURCE_ATTRIBUTES=service.name=svelte-demo-app,service.version=1.0.0
+    depends_on:
+      - otel-collector
+    networks:
+      - signoz-network
+
+  # OpenTelemetry Collector
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4217:4217"   # OTLP gRPC receiver
+      - "4319:4318"   # OTLP HTTP receiver
+      - "8887:8889"   # Prometheus metrics
+    depends_on:
+      - signoz-otel-collector
+    networks:
+      - signoz-network
+
+  # SigNoz Services
+  zookeeper:
+    image: bitnami/zookeeper:3.7.1
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+    networks:
+      - signoz-network
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:22.8.8-alpine
+    container_name: clickhouse
+    ports:
+      - "9000:9000"
+      - "8123:8123"
+    tty: true
+    volumes:
+      - ./clickhouse-config.xml:/etc/clickhouse-server/config.xml
+      - ./clickhouse-users.xml:/etc/clickhouse-server/users.xml
+    environment:
+      - CLICKHOUSE_DB=signoz
+    networks:
+      - signoz-network
+
+  signoz-otel-collector:
+    image: signoz/signoz-otel-collector:latest
+    command: ["--config=/etc/signoz-collector-config.yaml"]
+    volumes:
+      - ./signoz-collector-config.yaml:/etc/signoz-collector-config.yaml
+    restart: on-failure
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES=host.name=signoz-host,os.type=linux
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    depends_on:
+      - clickhouse
+    networks:
+      - signoz-network
+
+  signoz-query-service:
+    image: signoz/query-service:0.37.0
+    container_name: signoz-query-service
+    command: ["-config=/root/config/prometheus.yml"]
+    volumes:
+      - ./prometheus.yml:/root/config/prometheus.yml
+    environment:
+      - ClickHouseUrl=tcp://clickhouse:9000
+      - ALERTMANAGER_API_PREFIX=http://alertmanager:9093/api/v1
+      - SIGNOZ_LOCAL_DB_PATH=/var/lib/signoz/
+      - DASHBOARDS_PATH=/root/config/dashboards
+      - STORAGE=clickhouse
+      - GODEBUG=netdns=go
+      - TELEMETRY_ENABLED=true
+      - DEPLOYMENT_TYPE=docker-standalone-amd
+    ports:
+      - "6060:6060"
+      - "8080:8080"
+    depends_on:
+      - clickhouse
+      - signoz-otel-collector
+    networks:
+      - signoz-network
+
+  signoz-frontend:
+    image: signoz/frontend:0.37.0
+    container_name: signoz-frontend
+    ports:
+      - "3301:3301"
+    depends_on:
+      - signoz-query-service
+    networks:
+      - signoz-network
+
+networks:
+  signoz-network:
+    driver: bridge

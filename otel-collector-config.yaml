@@ -1,0 +1,56 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+    send_batch_max_size: 2048
+
+  # Filter processor to remove healthcheck spans
+  filter:
+    spans:
+      exclude:
+        match_type: strict
+        attributes:
+          - key: http.route
+            value: "/health"
+          - key: http.target
+            value: "/health"
+    logs:
+      exclude:
+        match_type: regexp
+        bodies:
+          - ".*health.*"
+
+  resource:
+    attributes:
+      - key: service.name
+        value: svelte-demo-app
+        action: upsert
+
+exporters:
+  otlp:
+    endpoint: http://signoz-otel-collector:4317
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [filter, batch, resource]
+      exporters: [otlp]
+    metrics:
+      receivers: [otlp]
+      processors: [batch, resource]
+      exporters: [otlp]
+    logs:
+      receivers: [otlp]
+      processors: [filter, batch, resource]
+      exporters: [otlp]

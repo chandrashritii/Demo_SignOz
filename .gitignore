@@ -1,0 +1,39 @@
+# Node dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.svelte-kit/
+.vercel/
+.netlify/
+
+# Environment variables
+.env
+.env.*.local
+
+# IDE settings
+.vscode/
+.idea/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Logs and debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Coverage reports
+coverage/
+*.lcov
+
+# Optional caches
+.eslintcache
+.cache/
+
+# Docker artifacts
+docker-compose.override.yml
+*.log
+tmp/
